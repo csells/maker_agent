@@ -136,8 +136,8 @@ Future<void> main(List<String> args) async {
   stdout.writeln('Output directory: $outputDir');
   stdout.writeln('Planning micro steps...');
 
-  // Create an agent. Adjust model string as desired, e.g. 'openai:gpt-4o-mini'.
-  final agent = Agent('openai');
+  // Create an agent using the latest OpenAI model
+  final agent = Agent('openai-responses:gpt-5.1-codex');
 
   // 1. Decompose into micro steps.
   final plan = await _planSteps(agent, goal);

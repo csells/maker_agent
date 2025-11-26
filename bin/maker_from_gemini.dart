@@ -16,8 +16,8 @@ import 'package:json_schema/json_schema.dart';
 // --- CONFIGURATION ---
 const String kApiKeyEnv =
     'GEMINI_API_KEY'; // Ensure this is set in your environment
-const String kModelPlanner = 'gemini-1.5-pro';
-const String kModelWorker = 'gemini-1.5-flash'; // Fast/Cheap for voting
+const String kModelPlanner = 'gemini-3-pro-preview';
+const String kModelWorker = 'gemini-3-pro-preview'; // Using latest Gemini model
 const int kVotingCount = 3; // 'k' from the paper (Use 5+ for complex tasks)
 const String kDefaultOutputDir = './output_project';
 
@@ -140,12 +140,12 @@ class MakerOrchestrator {
     5. Return a valid JSON object matching the schema.
     ''';
 
-    final response = await planner.sendFor<DevelopmentPlan>(
+    final response = await planner.sendFor<Map<String, dynamic>>(
       prompt,
       outputSchema: DevelopmentPlan.schema,
     );
 
-    return response.output;
+    return DevelopmentPlan.fromJson(response.output);
   }
 
   /// Spawns 'k' agents, has them generate code, and votes on the result.
@@ -215,11 +215,11 @@ class MakerOrchestrator {
     - Be strictly correct.
     ''';
 
-    final response = await worker.sendFor<CodeUpdate>(
+    final response = await worker.sendFor<Map<String, dynamic>>(
       prompt,
       outputSchema: CodeUpdate.schema,
     );
-    return response.output;
+    return CodeUpdate.fromJson(response.output);
   }
 }
 

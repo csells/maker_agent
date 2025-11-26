@@ -1,5 +1,4 @@
 #!/usr/bin/env dart
-
 // MAKER Agent - Massively Decomposed Agentic Process for Code Generation
 //
 // Based on the paper "Solving a Million-Step LLM Task with Zero Errors"
@@ -31,9 +30,9 @@ class MakerConfig {
   final bool verbose;
 
   const MakerConfig({
-    this.provider = 'openai',
-    this.planningModel = 'gpt-4.1',
-    this.executionModel = 'gpt-4.1-mini',
+    this.provider = 'anthropic',
+    this.planningModel = 'claude-opus-4-5',
+    this.executionModel = 'claude-opus-4-5',
     this.votingK = 3,
     this.maxSamplesPerStep = 15,
     this.maxReasoningLength = 300,
@@ -43,7 +42,7 @@ class MakerConfig {
 
   factory MakerConfig.fromArgs(ArgResults args) {
     return MakerConfig(
-      provider: args['provider'] as String? ?? 'openai',
+      provider: args['provider'] as String? ?? 'anthropic',
       planningModel:
           args['planning-model'] as String? ??
           _defaultPlanningModel(args['provider'] as String?),
@@ -64,17 +63,17 @@ class MakerConfig {
 
   static String _defaultPlanningModel(String? provider) {
     return switch (provider) {
-      'google' => 'gemini-2.0-flash',
-      'anthropic' => 'claude-sonnet-4-20250514',
-      _ => 'gpt-4.1',
+      'google' => 'gemini-3-pro-preview',
+      'anthropic' => 'claude-opus-4-5',
+      _ => 'gpt-5.1-codex',
     };
   }
 
   static String _defaultExecutionModel(String? provider) {
     return switch (provider) {
-      'google' => 'gemini-2.0-flash',
-      'anthropic' => 'claude-sonnet-4-20250514',
-      _ => 'gpt-4.1-mini',
+      'google' => 'gemini-3-pro-preview',
+      'anthropic' => 'claude-opus-4-5',
+      _ => 'gpt-5.1-codex',
     };
   }
 }
@@ -126,7 +125,10 @@ class ProjectDecomposition {
     'properties': {
       'projectName': {'type': 'string'},
       'description': {'type': 'string'},
-      'dependencies': {'type': 'array', 'items': {'type': 'string'}},
+      'dependencies': {
+        'type': 'array',
+        'items': {'type': 'string'},
+      },
       'files': {
         'type': 'array',
         'items': {
@@ -134,7 +136,10 @@ class ProjectDecomposition {
           'properties': {
             'path': {'type': 'string'},
             'purpose': {'type': 'string'},
-            'microSteps': {'type': 'array', 'items': {'type': 'string'}},
+            'microSteps': {
+              'type': 'array',
+              'items': {'type': 'string'},
+            },
           },
           'required': ['path', 'purpose', 'microSteps'],
         },
@@ -276,16 +281,13 @@ Bad micro-steps (too vague or compound):
 Aim for 5-15 micro-steps per file. Each step should produce 1-5 lines of code.
 ''';
 
-    final result = await agent.sendFor<Map<String, dynamic>>(
-      '''$systemPrompt
+    final result = await agent.sendFor<Map<String, dynamic>>('''$systemPrompt
 
 Decompose this project into files and atomic micro-steps:
 
 $prompt
 
-Provide complete JSON output.''',
-      outputSchema: ProjectDecomposition.schema,
-    );
+Provide complete JSON output.''', outputSchema: ProjectDecomposition.schema);
 
     return ProjectDecomposition.fromJson(result.output);
   }
