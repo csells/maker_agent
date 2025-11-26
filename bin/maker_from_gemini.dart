@@ -22,8 +22,9 @@ const int kVotingCount = 3; // 'k' from the paper (Use 5+ for complex tasks)
 const String kDefaultOutputDir = './output_project';
 
 void main(List<String> arguments) async {
-  // Parse -o / --output argument
+  // Parse -o / --output and -f / --file arguments
   String outputDir = kDefaultOutputDir;
+  String? promptFile;
   final remainingArgs = <String>[];
 
   for (var i = 0; i < arguments.length; i++) {
@@ -36,20 +37,46 @@ void main(List<String> arguments) async {
       outputDir = arguments[i].substring(3);
     } else if (arguments[i].startsWith('--output=')) {
       outputDir = arguments[i].substring(9);
+    } else if (arguments[i] == '-f' || arguments[i] == '--file') {
+      if (i + 1 < arguments.length) {
+        promptFile = arguments[i + 1];
+        i++; // Skip the next argument
+      }
+    } else if (arguments[i].startsWith('-f=')) {
+      promptFile = arguments[i].substring(3);
+    } else if (arguments[i].startsWith('--file=')) {
+      promptFile = arguments[i].substring(7);
     } else {
       remainingArgs.add(arguments[i]);
     }
   }
 
-  if (remainingArgs.isEmpty) {
-    print('❌ Error: Please provide a prompt.');
+  if (remainingArgs.isEmpty && promptFile == null) {
+    print('❌ Error: Please provide a prompt or use -f <file>.');
     print(
-      'Usage: dart maker_agent.dart [-o <output_dir>] "Create a snake game in Flutter"',
+      'Usage: dart maker_agent.dart [-o <output_dir>] [-f <prompt_file>] "prompt"',
     );
+    print('');
+    print('Options:');
+    print(
+      '  -o, --output <dir>   Output directory (default: $kDefaultOutputDir)',
+    );
+    print('  -f, --file <file>    Read prompt from file');
     exit(1);
   }
 
-  final userPrompt = remainingArgs.first;
+  String userPrompt;
+  if (promptFile != null) {
+    final file = File(promptFile);
+    if (!await file.exists()) {
+      print('❌ Error: Prompt file not found: $promptFile');
+      exit(1);
+    }
+    userPrompt = await file.readAsString();
+    print('📄 Reading prompt from: $promptFile');
+  } else {
+    userPrompt = remainingArgs.first;
+  }
   final apiKey = Platform.environment[kApiKeyEnv];
 
   if (apiKey == null || apiKey.isEmpty) {

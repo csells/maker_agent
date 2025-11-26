@@ -104,8 +104,9 @@ class FilePatch {
 
 /// Entry point.
 Future<void> main(List<String> args) async {
-  // Parse -o / --output argument
+  // Parse -o / --output and -f / --file arguments
   String outputDir = '.';
+  String? promptFile;
   final remainingArgs = <String>[];
 
   for (var i = 0; i < args.length; i++) {
@@ -118,20 +119,45 @@ Future<void> main(List<String> args) async {
       outputDir = args[i].substring(3);
     } else if (args[i].startsWith('--output=')) {
       outputDir = args[i].substring(9);
+    } else if (args[i] == '-f' || args[i] == '--file') {
+      if (i + 1 < args.length) {
+        promptFile = args[i + 1];
+        i++; // Skip the next argument
+      }
+    } else if (args[i].startsWith('-f=')) {
+      promptFile = args[i].substring(3);
+    } else if (args[i].startsWith('--file=')) {
+      promptFile = args[i].substring(7);
     } else {
       remainingArgs.add(args[i]);
     }
   }
 
-  if (remainingArgs.isEmpty) {
+  if (remainingArgs.isEmpty && promptFile == null) {
     stderr.writeln(
-      'Usage: dart run maker_cli.dart [-o <output_dir>] "<software goal description>"',
+      'Usage: dart run maker_cli.dart [-o <output_dir>] [-f <prompt_file>] "<goal>"',
     );
+    stderr.writeln('');
+    stderr.writeln('Options:');
+    stderr.writeln('  -o, --output <dir>   Output directory (default: .)');
+    stderr.writeln('  -f, --file <file>    Read prompt from file');
     exitCode = 64;
     return;
   }
 
-  final goal = remainingArgs.join(' ');
+  String goal;
+  if (promptFile != null) {
+    final file = File(promptFile);
+    if (!await file.exists()) {
+      stderr.writeln('Error: Prompt file not found: $promptFile');
+      exitCode = 1;
+      return;
+    }
+    goal = await file.readAsString();
+    stdout.writeln('📄 Reading prompt from: $promptFile');
+  } else {
+    goal = remainingArgs.join(' ');
+  }
   stdout.writeln('Goal: $goal');
   stdout.writeln('Output directory: $outputDir');
   stdout.writeln('Planning micro steps...');

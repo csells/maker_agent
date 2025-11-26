@@ -755,8 +755,8 @@ void main(List<String> args) async {
     ..addOption(
       'provider',
       abbr: 'p',
-      help: 'LLM provider (openai, google, anthropic)',
-      defaultsTo: 'openai',
+      help: 'LLM provider (anthropic, openai, google)',
+      defaultsTo: 'anthropic',
     )
     ..addOption(
       'planning-model',
@@ -789,6 +789,11 @@ void main(List<String> args) async {
       help: 'Verbose output showing voting details',
       defaultsTo: false,
     )
+    ..addOption(
+      'file',
+      abbr: 'f',
+      help: 'Read prompt from file instead of command line',
+    )
     ..addFlag(
       'help',
       abbr: 'h',
@@ -798,8 +803,11 @@ void main(List<String> args) async {
 
   try {
     final results = parser.parse(args);
+    final promptFile = results['file'] as String?;
+    final hasPromptArg = results.rest.isNotEmpty;
+    final hasPromptFile = promptFile != null;
 
-    if (results['help'] as bool || results.rest.isEmpty) {
+    if (results['help'] as bool || (!hasPromptArg && !hasPromptFile)) {
       print('''
 MAKER Agent - Massively Decomposed Agentic Process for Code Generation
 
@@ -808,10 +816,12 @@ https://arxiv.org/abs/2511.09030
 
 Usage:
   dart run bin/maker_from_claude.dart [options] "your prompt here"
+  dart run bin/maker_from_claude.dart [options] -f prompt.txt
 
 Examples:
   dart run bin/maker_from_claude.dart "create a todo app in Flutter"
-  dart run bin/maker_from_claude.dart -p google -k 5 "create a chat app with Firebase"
+  dart run bin/maker_from_claude.dart -p google -k 5 "create a chat app"
+  dart run bin/maker_from_claude.dart -f detailed_prompt.txt -o ./my_app
   dart run bin/maker_from_claude.dart -v -o ./my_app "create a weather app"
 
 Options:
@@ -825,7 +835,18 @@ Environment Variables:
       exit(0);
     }
 
-    final prompt = results.rest.join(' ');
+    String prompt;
+    if (hasPromptFile) {
+      final file = File(promptFile);
+      if (!await file.exists()) {
+        print('Error: Prompt file not found: $promptFile');
+        exit(1);
+      }
+      prompt = await file.readAsString();
+      print('📄 Reading prompt from: $promptFile');
+    } else {
+      prompt = results.rest.join(' ');
+    }
     final config = MakerConfig.fromArgs(results);
 
     final agent = MakerAgent(config);
